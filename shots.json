@@ -1,0 +1,1 @@
+{"shots":[{"name":"1-cover","url":"http://localhost:8080/?shot=cover&seed=7"},{"name":"2-howto","url":"http://localhost:8080/?shot=howto&seed=7"},{"name":"3-spell","url":"http://localhost:8080/?shot=spell&seed=7"},{"name":"4-result","url":"http://localhost:8080/?shot=result&seed=7"}]}
