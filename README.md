@@ -13,7 +13,9 @@ Seven letters are auctioned one by one. Bid your coins against two AI
 rivals — Rani and Bimo — then spell a valid Indonesian word from the letters
 you won. Longer words and rare letters score more; leftover coins are a
 bonus. Every bid is a real trade-off: buy the good letter, or save coins
-for the next lot.
+for the next lot. One match is a best-of-3: three rounds of auction +
+spelling, with cumulative scores deciding the match winner. Rival racks are
+guaranteed to form a word, so the result screen is never empty.
 
 - **Play it:** `node serve.ts`, then open http://localhost:8080
 - **Controls:** click the buttons (or B = bid, P = pass, Enter = submit the
