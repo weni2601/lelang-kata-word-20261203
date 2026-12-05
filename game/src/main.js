@@ -1,5 +1,5 @@
 // LELANG KATA — titik masuk game (1 tugas: bootstrap + loop + fase).
-import { LOT_COUNT, SPELL_SECONDS, START_COINS, W, H } from './config.js';
+import { LOT_COUNT, ROUND_COUNT, SPELL_SECONDS, START_COINS, W, H } from './config.js';
 import { mulberry32 } from './random.js';
 import { closeLot, drawLots, playerBid, playerPass, startLot } from './auction.js';
 import { submitWord, timeUp, toggleLetter, undoLetter } from './spelling.js';
@@ -31,11 +31,36 @@ const state = {
   result: null,
   shot: null,
   muted: false,
+  // Pertandingan best-of-3: skor kumulatif tiga ronde menentukan juara.
+  round: 1,
+  totalRounds: ROUND_COUNT,
+  totals: { player: 0, rani: 0, bimo: 0 },
+  roundResults: [],
 };
 
 // Mulai ronde lelang baru.
 function startGame() {
   state.rng = mulberry32(state.seed);
+  state.round = 1;
+  state.totals = { player: 0, rani: 0, bimo: 0 };
+  state.roundResults = [];
+  state.phase = 'auction';
+  state.coins = { player: START_COINS, rani: START_COINS, bimo: START_COINS };
+  state.rack = { player: [], rani: [], bimo: [] };
+  state.lots = drawLots(state.rng);
+  state.lotIndex = 0;
+  state.log = [];
+  state.feedback = '';
+  state.spell = null;
+  state.result = null;
+  startLot(state);
+}
+
+// Ronde berikutnya dalam pertandingan best-of-3. RNG dilanjutkan (bukan
+// di-reset) supaya tiap ronde mendapat lot berbeda tapi tetap deterministik
+// per seed; skor kumulatif dipertahankan.
+function nextRound() {
+  state.round += 1;
   state.phase = 'auction';
   state.coins = { player: START_COINS, rani: START_COINS, bimo: START_COINS };
   state.rack = { player: [], rani: [], bimo: [] };
@@ -50,9 +75,17 @@ function startGame() {
 
 // Aksi dari klik tombol / keyboard.
 function onHit(id) {
-  if (id === 'start' || id === 'again') {
+  if (id === 'start') {
     sfx.click();
     startGame();
+    return;
+  }
+  if (id === 'again') {
+    sfx.click();
+    // Di akhir ronde 1–2 lanjut ke ronde berikut; di akhir ronde 3 mulai
+    // pertandingan baru.
+    if (state.round < state.totalRounds) nextRound();
+    else startGame();
     return;
   }
   if (state.phase === 'auction') {
@@ -112,4 +145,4 @@ function frame(now) {
 requestAnimationFrame(frame);
 
 // Hook untuk play-test otomatis (bukan bagian gameplay).
-window.__game = { state, hits, startGame, onHit, onKey, bestWord };
+window.__game = { state, hits, startGame, nextRound, onHit, onKey, bestWord };

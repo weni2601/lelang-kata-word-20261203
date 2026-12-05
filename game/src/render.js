@@ -1,7 +1,7 @@
 // LELANG KATA — semua gambar di canvas (1 tugas: menggambar tiap layar).
 import { COLORS, H, LOT_COUNT, RIVALS, W } from './config.js';
 import { LETTER_POINTS } from './config.js';
-import { wordScore } from './words.js';
+import { bestWord, wordScore } from './words.js';
 
 const FONT = '"Trebuchet MS", Verdana, sans-serif';
 const font = (px, bold = true) => `${bold ? 'bold ' : ''}${px}px ${FONT}`;
@@ -81,7 +81,9 @@ function topBar(ctx, state) {
   ctx.fillStyle = COLORS.teal;
   ctx.font = font(20, false);
   ctx.textAlign = 'center';
-  const phaseLabel = { title: 'Lelang Huruf', auction: 'Lelang Huruf', spell: 'Susun Kata', result: 'Hasil Ronde' }[state.phase];
+  const phaseLabel = state.phase === 'result'
+    ? `Hasil Ronde ${state.round}/${state.totalRounds}`
+    : { title: 'Lelang Huruf', auction: 'Lelang Huruf', spell: 'Susun Kata' }[state.phase];
   ctx.fillText(phaseLabel, W / 2, 33);
   coinsLine(ctx, W - 170, 32, state.coins.player);
 }
@@ -279,7 +281,7 @@ function drawSpell(ctx, state, hits) {
   ctx.fillText(`Waktu tersisa: ${Math.ceil(spell.secondsLeft)} detik`, x + w / 2, y + 22);
   // Kata yang sedang disusun.
   ctx.fillStyle = COLORS.panel;
-  rr(ctx, x, y + 64, w, 170, 16);
+  rr(ctx, x, y + 64, w, 180, 16);
   ctx.fill();
   ctx.fillStyle = COLORS.muted;
   ctx.font = font(20, false);
@@ -305,34 +307,56 @@ function drawSpell(ctx, state, hits) {
   ctx.textAlign = 'right';
   const preview = word.length >= 3 ? wordScore(word) : 0;
   ctx.fillText(word.length >= 3 ? `Skor kata: ${preview}` : 'Skor kata: —', x + w - 24, y + 100);
+  // Penjelasan skor di bawah ubin kata (mengisi panel).
+  ctx.fillStyle = COLORS.muted;
+  ctx.font = font(18, false);
+  ctx.textAlign = 'left';
+  ctx.fillText('Skor = jumlah poin huruf · kata ≥ 5 huruf nilainya × 2', x + 24, y + 220);
   // Rak huruf.
   ctx.fillStyle = COLORS.panel;
-  rr(ctx, x, y + 250, w, 150, 16);
+  rr(ctx, x, y + 260, w, 170, 16);
   ctx.fill();
   ctx.fillStyle = COLORS.muted;
   ctx.font = font(20, false);
   ctx.textAlign = 'left';
-  ctx.fillText('RAK HURUF (klik untuk memakai):', x + 24, y + 286);
+  ctx.fillText('RAK HURUF (klik untuk memakai):', x + 24, y + 296);
   tx = x + 24;
-  ty = y + 296;
+  ty = y + 306;
   spell.rack.forEach((letter, i) => {
-    tile(ctx, tx, ty, 64, letter);
-    hits.push({ id: `rack:${i}`, x: tx, y: ty, w: 64, h: 64 });
-    tx += 74;
+    tile(ctx, tx, ty, 72, letter);
+    hits.push({ id: `rack:${i}`, x: tx, y: ty, w: 72, h: 72 });
+    tx += 80;
   });
-  // Tombol + feedback + petunjuk.
-  button(ctx, hits, 'submit', x + 90, y + 420, 320, 64, 'KIRIM KATA  (Enter)', COLORS.green, COLORS.white, 26);
-  button(ctx, hits, 'undo', x + 490, y + 420, 320, 64, 'HAPUS HURUF', COLORS.red, COLORS.white, 26);
+  // Bantuan: kata terpanjang yang bisa dibentuk dari semua huruf pemain.
+  const allLetters = spell.rack.concat(spell.current);
+  const longest = bestWord(allLetters);
+  ctx.fillStyle = COLORS.muted;
+  ctx.font = font(18, false);
+  ctx.textAlign = 'left';
+  ctx.fillText(longest
+    ? `Kata terpanjang yang bisa dibentuk dari hurufmu: ${longest.length} huruf`
+    : 'Tidak ada kata yang bisa dibentuk dari hurufmu.', x + 24, y + 408);
+  // Tombol + feedback + strip skor kumulatif.
+  button(ctx, hits, 'submit', x + 90, y + 460, 320, 64, 'KIRIM KATA  (Enter)', COLORS.green, COLORS.white, 26);
+  button(ctx, hits, 'undo', x + 490, y + 460, 320, 64, 'HAPUS HURUF', COLORS.red, COLORS.white, 26);
   if (spell.feedback) {
     ctx.fillStyle = COLORS.gold;
     ctx.font = font(22);
     ctx.textAlign = 'center';
-    ctx.fillText(spell.feedback, W / 2, y + 516);
+    ctx.fillText(spell.feedback, W / 2, y + 552);
   }
-  ctx.fillStyle = COLORS.white;
-  ctx.font = font(18, false);
+  // Strip bawah: ronde + skor kumulatif + petunjuk (menutup ruang gelap).
+  ctx.fillStyle = COLORS.panel;
+  rr(ctx, x, y + 572, w, 48, 10);
+  ctx.fill();
+  ctx.fillStyle = COLORS.ink;
+  ctx.font = font(19);
+  ctx.textAlign = 'left';
+  ctx.fillText(`RONDE ${state.round}/${state.totalRounds}  ·  Skor kumulatif — Kamu: ${state.totals.player} · Rani: ${state.totals.rani} · Bimo: ${state.totals.bimo}`, x + 24, y + 592);
+  ctx.fillStyle = COLORS.muted;
+  ctx.font = font(15, false);
   ctx.textAlign = 'center';
-  ctx.fillText('Klik huruf di kata untuk mengembalikannya ke rak  ·  M = bisu', W / 2, y + 548);
+  ctx.fillText('Klik huruf di kata untuk mengembalikannya ke rak  ·  M = bisu', W / 2, y + 612);
 }
 
 // Layar hasil.
@@ -341,7 +365,7 @@ function drawResult(ctx, state, hits) {
   ctx.fillStyle = COLORS.bg;
   ctx.fillRect(0, 0, W, H);
   topBar(ctx, state);
-  const x = 190, y = 92, w = 900, h = 520;
+  const x = 190, y = 92, w = 900, h = 620;
   ctx.fillStyle = COLORS.panel;
   rr(ctx, x, y, w, h, 20);
   ctx.fill();
@@ -373,7 +397,24 @@ function drawResult(ctx, state, hits) {
   ctx.fillStyle = COLORS.muted;
   ctx.font = font(19, false);
   ctx.fillText('Kata panjang & huruf langka = skor besar. Sisa koin jadi bonus.', x + 60, ty + 190);
-  button(ctx, hits, 'again', W / 2 - 160, y + 428, 320, 60, '↻  MAIN LAGI', COLORS.gold, COLORS.ink, 26);
+  // Blok skor kumulatif best-of-3 (mengisi panel sampai bawah).
+  ctx.fillStyle = COLORS.muted;
+  ctx.fillRect(x + 60, y + 436, w - 120, 2);
+  ctx.fillStyle = COLORS.ink;
+  ctx.font = font(22);
+  ctx.textAlign = 'left';
+  ctx.fillText('SKOR KUMULATIF — BEST OF 3', x + 60, y + 464);
+  ctx.font = font(22, false);
+  ctx.fillText(`Kamu: ${state.totals.player}   ·   Rani: ${state.totals.rani}   ·   Bimo: ${state.totals.bimo}`, x + 60, y + 492);
+  const matchWinner = state.totals.player >= state.totals.rani && state.totals.player >= state.totals.bimo
+    ? 'Kamu' : state.totals.rani >= state.totals.bimo ? 'Rani' : 'Bimo';
+  ctx.fillStyle = COLORS.muted;
+  ctx.font = font(19, false);
+  ctx.fillText(state.round < state.totalRounds
+    ? `Ronde ${state.round} dari ${state.totalRounds} selesai — pemenang ditentukan setelah ronde ${state.totalRounds}.`
+    : `🏆  JUARA BEST-OF-3: ${matchWinner}!`, x + 60, y + 518);
+  const againLabel = state.round < state.totalRounds ? '▶  RONDE BERIKUTNYA' : '↻  MAIN LAGI';
+  button(ctx, hits, 'again', W / 2 - 160, y + 540, 320, 60, againLabel, COLORS.gold, COLORS.ink, 26);
 }
 
 // Gambar utama: pilih layar sesuai fase, isi ulang daftar klik.

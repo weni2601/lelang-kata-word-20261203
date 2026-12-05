@@ -68,5 +68,10 @@ export function finishSpelling(state, word) {
   ].sort((a, b) => b.total - a.total);
   const rank = all.findIndex((e) => e.id === 'player') + 1;
   state.result = { playerWord: word, wordPoints, coinBonus, playerTotal, rivals, rank, board: all };
+  // Akumulasi skor pertandingan best-of-3.
+  state.totals.player += playerTotal;
+  state.totals.rani += rivals[0].total;
+  state.totals.bimo += rivals[1].total;
+  state.roundResults.push({ round: state.round, player: playerTotal, rani: rivals[0].total, bimo: rivals[1].total });
   state.phase = 'result';
 }

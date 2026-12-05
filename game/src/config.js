@@ -4,6 +4,7 @@ export const H = 720;
 
 export const START_COINS = 100;
 export const LOT_COUNT = 7;
+export const ROUND_COUNT = 3; // best-of-3: tiga ronde, skor kumulatif menentukan juara
 export const START_PRICE = 5;
 export const BID_STEP = 5;
 export const MAX_PRICE = 60;

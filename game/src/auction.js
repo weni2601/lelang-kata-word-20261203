@@ -124,6 +124,18 @@ export function startSpelling(state) {
     state.spell.rack.splice(-4, 4, 'K', 'A', 'M', 'U');
   }
   if (added > 0) pushLog(state, `${added} huruf tambahan diberikan supaya bisa mengeja.`);
+  // Jaminan yang sama untuk rival: rak mereka harus bisa membentuk kata,
+  // supaya layar hasil tidak sepi (di v1 kedua rival sering 0 kata).
+  for (const rival of RIVALS) {
+    const rack = state.rack[rival.id];
+    let addedRival = 0;
+    while (bestWord(rack) === null && rack.length < 10) {
+      rack.push(...drawLots(state.rng).slice(0, 1));
+      addedRival++;
+    }
+    if (bestWord(rack) === null) rack.splice(-4, 4, 'K', 'A', 'M', 'U');
+    if (addedRival > 0) pushLog(state, `${rival.name} mendapat ${addedRival} huruf tambahan supaya bisa mengeja.`);
+  }
   pushLog(state, 'Fase mengeja: susun kata valid dari hurufmu!');
 }
 

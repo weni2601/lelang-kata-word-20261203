@@ -5,6 +5,11 @@ import { LOT_COUNT } from './config.js';
 
 export function stageShot(state, name) {
   state.shot = name;
+  // Pertandingan best-of-3: semua shot membawa keadaan ronde.
+  state.round = 1;
+  state.totalRounds = 3;
+  state.totals = { player: 0, rani: 0, bimo: 0 };
+  state.roundResults = [];
   if (name === 'cover') {
     // Lelang berjalan: lot ke-4, huruf S, harga 25, Rani memimpin.
     state.phase = 'auction';
@@ -40,6 +45,9 @@ export function stageShot(state, name) {
     // Akhir ronde: SENJA menang, rincian skor + peringkat terlihat.
     state.phase = 'result';
     state.coins = { player: 75, rani: 60, bimo: 80 };
+    // Ronde 1 dari best-of-3: kumulatif sama dengan hasil ronde ini.
+    state.totals = { player: 23, rani: 10, bimo: 13 };
+    state.roundResults = [{ round: 1, player: 23, rani: 10, bimo: 13 }];
     state.result = {
       playerWord: 'SENJA',
       wordPoints: 16,
